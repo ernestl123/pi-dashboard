@@ -13,7 +13,7 @@ SCREEN_OFF_COMMAND: tuple[str, ...] = (
     "sudo",
     "sh",
     "-c",
-    "echo 1 > /sys/class/backlight/10-0045/bl_power",
+    "sleep 0.3 && echo 1 > /sys/class/backlight/10-0045/bl_power",
 )
 
 

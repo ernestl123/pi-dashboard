@@ -24,7 +24,7 @@ class DisplayPowerTests(unittest.TestCase):
         cmd, kwargs = captured[0]
         self.assertEqual(
             cmd,
-            ["sudo", "sh", "-c", "echo 1 > /sys/class/backlight/10-0045/bl_power"],
+            ["sudo", "sh", "-c", "sleep 0.3 && echo 1 > /sys/class/backlight/10-0045/bl_power"],
         )
         self.assertEqual(tuple(cmd), SCREEN_OFF_COMMAND)
         self.assertTrue(kwargs["check"])
