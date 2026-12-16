@@ -22,9 +22,9 @@ class DisplayConfig:
 
 @dataclass(frozen=True, slots=True)
 class SensorConfig:
-    """DHT11 sensor polling and GPIO settings."""
+    """DHT11 kernel IIO sysfs polling settings."""
 
-    gpio_pin: int = 4
+    iio_device_path: Path | None = None
     temperature_unit: str = "C"
     poll_interval_seconds: int = 5
     read_retries: int = 3
@@ -121,8 +121,15 @@ def load_config(project_root: Path | None = None) -> AppConfig:
     if unit not in {"C", "F"}:
         raise ValueError(f"Invalid temperature_unit in settings.toml: {unit!r}")
 
+    raw_iio_path = os.environ.get("PI_DASHBOARD_IIO_PATH")
+    if raw_iio_path is None:
+        toml_iio = str(sensor_raw.get("iio_device_path", "")).strip()
+        raw_iio_path = toml_iio or None
+    else:
+        raw_iio_path = raw_iio_path.strip() or None
+
     sensor = SensorConfig(
-        gpio_pin=int(sensor_raw.get("gpio_pin", 4)),
+        iio_device_path=Path(raw_iio_path) if raw_iio_path else None,
         temperature_unit=unit,
         poll_interval_seconds=max(2, int(sensor_raw.get("poll_interval_seconds", 5))),
         read_retries=max(1, int(sensor_raw.get("read_retries", 3))),

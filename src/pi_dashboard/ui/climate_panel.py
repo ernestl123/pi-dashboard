@@ -88,7 +88,7 @@ class ClimatePanel(ctk.CTkFrame):
 
         self._footer_label = ctk.CTkLabel(
             self,
-            text="GPIO4 · Reading...",
+            text="IIO sysfs · Reading...",
             font=ctk.CTkFont(size=12),
             text_color=("#6B7280", "#9CA3AF"),
             wraplength=230,
@@ -131,7 +131,7 @@ class ClimatePanel(ctk.CTkFrame):
         age_text = format_age(reading.recorded_at, now)
         if not status.ok or age_seconds > self._stale_after_seconds:
             self._footer_label.configure(
-                text=f"Stale ({age_text}) · retrying GPIO4",
+                text=f"Stale ({age_text}) · retrying sysfs",
                 text_color=("#D97706", "#FBBF24"),
             )
         else:

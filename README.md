@@ -4,7 +4,7 @@ Lightweight smart home touchscreen dashboard for **Raspberry Pi 3B+** (`800x480`
 
 ## Features
 
-- **Indoor Climate (DHT11 on GPIO4):** Userspace polling with retry/backoff, `°C`/`°F` touch toggle, comfort indicator, and stale-data alerts.
+- **Indoor Climate (DHT11 via Kernel IIO sysfs):** Reads `/sys/bus/iio/devices/iio:device*` directly via Python stdlib (no `adafruit_dht` or `gpiod`), with retry/backoff, `°C`/`°F` touch toggle, comfort indicator, and stale-data alerts.
 - **Read-Only Google Calendar:** OAuth 2.0 (`calendar.readonly` scope) with highlighted next-event countdown and scrollable 7-day agenda.
 - **Low RAM Footprint:** Built with `customtkinter` (~50 MB RAM) for smooth performance on the Pi 3B+ (1 GB RAM).
 
@@ -12,8 +12,21 @@ Lightweight smart home touchscreen dashboard for **Raspberry Pi 3B+** (`800x480`
 
 ```bash
 sudo apt update && sudo apt upgrade -y
-sudo apt install -y curl git libgpiod3 libgpiod-dev python3-libgpiod tk tcl unclutter
-sudo usermod -aG gpio "$USER"
+sudo apt install -y curl git tk tcl unclutter
+```
+
+Enable the kernel DHT11 Device Tree overlay in `/boot/firmware/config.txt` (assuming the DHT11 data pin is wired to `GPIO4`):
+
+```ini
+dtoverlay=dht11,gpiopin=4
+```
+
+Reboot and verify the kernel IIO sysfs files exist:
+
+```bash
+cat /sys/bus/iio/devices/iio:device*/name
+cat /sys/bus/iio/devices/iio:device*/in_temp_input
+cat /sys/bus/iio/devices/iio:device*/in_humidityrelative_input
 ```
 
 Install `uv` and Python 3.14:

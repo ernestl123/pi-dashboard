@@ -28,7 +28,7 @@ class LoadConfigTests(unittest.TestCase):
                         "clock_24h = true",
                         "",
                         "[sensor]",
-                        "gpio_pin = 4",
+                        'iio_device_path = ""',
                         'temperature_unit = "F"',
                         "poll_interval_seconds = 10",
                         "",
@@ -43,6 +43,7 @@ class LoadConfigTests(unittest.TestCase):
                 "\n".join(
                     [
                         "PI_DASHBOARD_MOCK_SENSOR=true",
+                        "PI_DASHBOARD_IIO_PATH=/sys/bus/iio/devices/iio:device1",
                         "PI_DASHBOARD_MOCK_CALENDAR=true",
                         "GOOGLE_CALENDAR_ID=family@group.calendar.google.com",
                         "GOOGLE_TOKEN_PATH=custom/token.json",
@@ -56,6 +57,7 @@ class LoadConfigTests(unittest.TestCase):
 
             self.assertFalse(cfg.display.fullscreen)
             self.assertTrue(cfg.display.clock_24h)
+            self.assertEqual(cfg.sensor.iio_device_path, Path("/sys/bus/iio/devices/iio:device1"))
             self.assertEqual(cfg.sensor.temperature_unit, "F")
             self.assertEqual(cfg.sensor.poll_interval_seconds, 10)
             self.assertTrue(cfg.sensor.use_mock)

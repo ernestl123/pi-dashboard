@@ -86,7 +86,7 @@ def render_terminal_preview(
         unit = config.sensor.temperature_unit
         temp_val = snapshot.climate.temperature_in(unit)
         climate_body = Text.from_markup(
-            f"[dim]INDOOR CLIMATE (GPIO{config.sensor.gpio_pin} MOCK)[/]   "
+            f"[dim]INDOOR CLIMATE (SYSFS MOCK)[/]   "
             f"[bold black on white] °{unit} [/]\n\n"
             f"[bold bright_white]{temp_val:.1f}°{unit}[/]\n\n"
             f"[dim]HUMIDITY[/]\n"

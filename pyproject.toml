@@ -9,7 +9,6 @@ description = "Smart home touchscreen dashboard for Raspberry Pi 3B+ with DHT11 
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
-    "adafruit-circuitpython-dht>=4.0.0",
     "customtkinter>=5.2.2",
     "google-api-python-client>=2.150.0",
     "google-auth-oauthlib>=1.2.1",

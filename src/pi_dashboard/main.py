@@ -66,7 +66,7 @@ def main(argv: list[str] | None = None) -> None:
         sensor = MockDHT11Sensor()
     else:
         sensor = DHT11Sensor(
-            gpio_pin=config.sensor.gpio_pin,
+            device_path=config.sensor.iio_device_path,
             retries=config.sensor.read_retries,
             retry_delay_seconds=config.sensor.retry_delay_seconds,
         )

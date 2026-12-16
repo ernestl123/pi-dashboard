@@ -1,87 +1,108 @@
-"""Userspace DHT11 sensor reader for Raspberry Pi OS Trixie."""
+"""Kernel IIO sysfs DHT11 sensor reader (no adafruit_dht or gpiod imports)."""
 
 from __future__ import annotations
 
 import time
 from collections.abc import Callable
 from datetime import datetime
-from typing import Any
+from pathlib import Path
 
 from pi_dashboard.models import ClimateReading
 from pi_dashboard.sensors.base import SensorReadError
 
+DEFAULT_IIO_ROOT = Path("/sys/bus/iio/devices")
+TEMP_FILENAME = "in_temp_input"
+HUMIDITY_FILENAME = "in_humidityrelative_input"
 
-def _create_adafruit_dht11(gpio_pin: int) -> Any:
-    """Instantiate adafruit_dht.DHT11 with use_pulseio=False for Trixie libgpiod3."""
-    import adafruit_dht
-    import board
 
-    pin_attr = f"D{gpio_pin}"
-    pin = getattr(board, pin_attr, None)
-    if pin is None:
-        raise SensorReadError(f"Unsupported GPIO pin for Blinka board module: {pin_attr}")
+def find_dht11_sysfs_dir(iio_root: Path = DEFAULT_IIO_ROOT) -> Path:
+    """Locate the kernel IIO sysfs directory exposed by the dht11 overlay."""
+    if not iio_root.is_dir():
+        raise SensorReadError(
+            f"IIO sysfs directory not found at {iio_root}. "
+            "Enable dtoverlay=dht11,gpiopin=4 in /boot/firmware/config.txt and reboot."
+        )
 
-    # Bypass libgpiod_pulsein (which expects legacy libgpiod.so.2 on Debian Trixie).
-    return adafruit_dht.DHT11(pin, use_pulseio=False)
+    for candidate in sorted(iio_root.glob("iio:device*")):
+        temp_file = candidate / TEMP_FILENAME
+        hum_file = candidate / HUMIDITY_FILENAME
+        if not (temp_file.is_file() and hum_file.is_file()):
+            continue
+
+        name_file = candidate / "name"
+        if name_file.is_file():
+            try:
+                device_name = name_file.read_text(encoding="utf-8").strip().lower()
+            except OSError:
+                continue
+            if "dht11" not in device_name:
+                continue
+
+        return candidate
+
+    raise SensorReadError(
+        f"No DHT11 IIO device found under {iio_root}. "
+        "Enable dtoverlay=dht11,gpiopin=4 in /boot/firmware/config.txt and reboot."
+    )
 
 
 class DHT11Sensor:
-    """Reads temperature and humidity from a DHT11 sensor with retry handling."""
+    """Reads temperature and humidity from Linux kernel IIO sysfs files."""
 
     def __init__(
         self,
-        gpio_pin: int = 4,
+        device_path: Path | None = None,
+        iio_root: Path = DEFAULT_IIO_ROOT,
         retries: int = 3,
         retry_delay_seconds: float = 2.0,
-        device_factory: Callable[[int], Any] | None = None,
         sleep_fn: Callable[[float], None] = time.sleep,
     ) -> None:
-        self._gpio_pin = gpio_pin
+        self._device_path = device_path
+        self._iio_root = iio_root
         self._retries = max(1, retries)
         self._retry_delay_seconds = retry_delay_seconds
-        self._device_factory = device_factory or _create_adafruit_dht11
         self._sleep = sleep_fn
-        self._device: Any | None = None
 
-    def _ensure_device(self) -> Any:
-        if self._device is None:
-            self._device = self._device_factory(self._gpio_pin)
-        return self._device
+    def _resolve_device_dir(self) -> Path:
+        if self._device_path is not None:
+            return self._device_path
+        return find_dht11_sysfs_dir(self._iio_root)
 
     def read(self) -> ClimateReading:
-        """Poll the DHT11 with bounded retries on transient checksum/timing errors."""
-        last_error: Exception | None = None
+        """Read millidegree/milli-percent sysfs files with bounded retries on I/O errors."""
+        device_dir = self._resolve_device_dir()
+        temp_file = device_dir / TEMP_FILENAME
+        hum_file = device_dir / HUMIDITY_FILENAME
 
+        if not (temp_file.is_file() and hum_file.is_file()):
+            raise SensorReadError(
+                f"DHT11 sysfs files missing in {device_dir} "
+                f"(expected {TEMP_FILENAME} and {HUMIDITY_FILENAME})."
+            )
+
+        last_error: Exception | None = None
         for attempt in range(1, self._retries + 1):
             try:
-                device = self._ensure_device()
-                temp_c = device.temperature
-                humidity = device.humidity
-                if temp_c is None or humidity is None:
-                    raise RuntimeError("DHT11 returned empty reading")
+                temp_raw = temp_file.read_text(encoding="utf-8").strip()
+                hum_raw = hum_file.read_text(encoding="utf-8").strip()
+                temp_c = int(temp_raw) / 1000.0
+                humidity = int(hum_raw) / 1000.0
 
                 return ClimateReading(
-                    temperature_c=float(temp_c),
-                    humidity=float(humidity),
+                    temperature_c=temp_c,
+                    humidity=humidity,
                     recorded_at=datetime.now().astimezone(),
-                    source="dht11",
+                    source="dht11-sysfs",
                 )
-            except RuntimeError as exc:
+            except (OSError, ValueError) as exc:
                 last_error = exc
                 if attempt < self._retries:
                     self._sleep(self._retry_delay_seconds)
-            except Exception as exc:
-                self.close()
-                raise SensorReadError(f"DHT11 hardware failure on GPIO{self._gpio_pin}: {exc}") from exc
 
         raise SensorReadError(
-            f"DHT11 failed after {self._retries} attempts on GPIO{self._gpio_pin}: {last_error}"
+            f"DHT11 sysfs read failed after {self._retries} attempts at {device_dir}: {last_error}"
         ) from last_error
 
     def close(self) -> None:
-        """Release GPIO lines held by the DHT11 driver."""
-        if self._device is not None:
-            exit_fn = getattr(self._device, "exit", None)
-            if callable(exit_fn):
-                exit_fn()
-            self._device = None
+        """No-op for stateless sysfs file reads."""
+        return
