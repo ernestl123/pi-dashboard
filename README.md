@@ -69,6 +69,20 @@ PI_DASHBOARD_MOCK_SENSOR=true
 PI_DASHBOARD_MOCK_CALENDAR=true
 ```
 
+## Screen Off Button (Official 7" Display Backlight)
+
+The header includes a **Screen Off** button that runs:
+
+```bash
+sudo sh -c 'echo 1 > /sys/class/backlight/10-0045/bl_power'
+```
+
+To allow this without a password prompt on the Raspberry Pi, add a sudoers rule via `sudo visudo -f /etc/sudoers.d/pi-backlight` (adjust `pi` if your username differs):
+
+```text
+pi ALL=(root) NOPASSWD: /bin/sh -c echo\ 1\ >\ /sys/class/backlight/10-0045/bl_power
+```
+
 ## Auto-Start on Boot (`systemd`)
 
 Make `deploy/launch.sh` executable, adjust `User=` / paths in `deploy/pi-dashboard.service` if your username is not `pi`, and enable the service:

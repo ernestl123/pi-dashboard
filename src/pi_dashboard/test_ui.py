@@ -71,15 +71,15 @@ def render_terminal_preview(
 
     current = now or datetime.now().astimezone()
     time_str, date_str = format_clock(current, config.display.clock_24h)
-    sensor_badge = "[green]DHT11 MOCK OK[/]" if snapshot.climate_status.ok else "[red]DHT11 ERR[/]"
-    cal_badge = "[green]Calendar MOCK OK[/]" if snapshot.calendar_status.ok else "[red]Calendar ERR[/]"
+    sensor_badge = "[green]DHT11 OK[/]" if snapshot.climate_status.ok else "[red]DHT11 ERR[/]"
+    cal_badge = "[green]Cal OK[/]" if snapshot.calendar_status.ok else "[red]Cal ERR[/]"
 
     header_grid = Table.grid(expand=True)
-    header_grid.add_column(justify="left", ratio=2)
+    header_grid.add_column(justify="left", ratio=1)
     header_grid.add_column(justify="right", ratio=2)
     header_grid.add_row(
         f"[bold white]{time_str}[/]  [dim]{date_str}[/]",
-        f"{sensor_badge}  •  {cal_badge}   [black on bright_cyan] Refresh [/]",
+        f"{sensor_badge} • {cal_badge}  [black on bright_cyan] Refresh [/] [white on red] Screen Off [/]",
     )
 
     if snapshot.climate is not None:
@@ -127,7 +127,7 @@ def render_terminal_preview(
         Layout(Panel("\n".join(agenda_lines), title="CALENDAR AGENDA (MOCK)", border_style="blue"), ratio=65),
     )
 
-    console = Console(record=True, width=96, force_terminal=True)
+    console = Console(record=True, width=100, force_terminal=True)
     console.print(layout, height=20)
     return console.export_text()
 

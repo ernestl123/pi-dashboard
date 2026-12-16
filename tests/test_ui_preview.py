@@ -162,10 +162,23 @@ class UIPreviewTests(unittest.TestCase):
                 app._climate_panel._toggle_unit()
                 self.assertTrue(str(app._climate_panel._temp_label.props["text"]).endswith("°F"))
 
+                self.assertEqual(app._header._screen_off_btn.props["text"], "Screen Off")
+                with patch("pi_dashboard.ui.app.turn_off_screen") as mock_off:
+                    app._header._screen_off_btn.props["command"]()
+                    # Wait briefly for daemon thread invocation
+                    for _ in range(20):
+                        if mock_off.called:
+                            break
+                        import time
+
+                        time.sleep(0.01)
+                    mock_off.assert_called_once()
+
                 print()
                 preview = render_terminal_preview(store.snapshot(), config)
                 self.assertIn("INDOOR CLIMATE", preview)
                 self.assertIn("Recycling Pickup", preview)
+                self.assertIn("Screen Off", preview)
             finally:
                 app._on_close()
                 self.assertTrue(app.destroyed)

@@ -19,10 +19,12 @@ class HeaderBar(ctk.CTkFrame):
         master: ctk.CTkBaseClass,
         clock_24h: bool,
         on_refresh: Callable[[], None],
+        on_screen_off: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(master, height=58, corner_radius=10)
         self._clock_24h = clock_24h
         self._on_refresh = on_refresh
+        self._on_screen_off = on_screen_off or (lambda: None)
         self.grid_propagate(False)
         self.grid_columnconfigure(1, weight=1)
 
@@ -31,7 +33,7 @@ class HeaderBar(ctk.CTkFrame):
             text="--:--",
             font=ctk.CTkFont(size=24, weight="bold"),
         )
-        self._time_label.grid(row=0, column=0, padx=(16, 10), pady=10, sticky="w")
+        self._time_label.grid(row=0, column=0, padx=(16, 8), pady=10, sticky="w")
 
         self._date_label = ctk.CTkLabel(
             self,
@@ -47,18 +49,31 @@ class HeaderBar(ctk.CTkFrame):
             font=ctk.CTkFont(size=13),
             text_color=("#4B5563", "#9CA3AF"),
         )
-        self._status_label.grid(row=0, column=2, padx=(8, 12), pady=10, sticky="e")
+        self._status_label.grid(row=0, column=2, padx=(8, 10), pady=10, sticky="e")
 
         self._refresh_btn = ctk.CTkButton(
             self,
             text="Refresh",
-            width=96,
+            width=90,
             height=38,
             font=ctk.CTkFont(size=14, weight="bold"),
             corner_radius=8,
             command=self._on_refresh,
         )
-        self._refresh_btn.grid(row=0, column=3, padx=(0, 12), pady=10, sticky="e")
+        self._refresh_btn.grid(row=0, column=3, padx=(0, 8), pady=10, sticky="e")
+
+        self._screen_off_btn = ctk.CTkButton(
+            self,
+            text="Screen Off",
+            width=106,
+            height=38,
+            font=ctk.CTkFont(size=14, weight="bold"),
+            corner_radius=8,
+            fg_color=("#DC2626", "#991B1B"),
+            hover_color=("#B91C1C", "#7F1D1D"),
+            command=self._on_screen_off,
+        )
+        self._screen_off_btn.grid(row=0, column=4, padx=(0, 12), pady=10, sticky="e")
 
     def update_view(
         self,

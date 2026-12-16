@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from datetime import datetime
+import threading
 
 import customtkinter as ctk
 
 from pi_dashboard.config import AppConfig
+from pi_dashboard.display_power import turn_off_screen
 from pi_dashboard.state.store import DashboardStore
 from pi_dashboard.ui.calendar_panel import CalendarPanel
 from pi_dashboard.ui.climate_panel import ClimatePanel
@@ -48,6 +50,7 @@ class DashboardApp(ctk.CTk):
             self,
             clock_24h=config.display.clock_24h,
             on_refresh=self._store.trigger_calendar_refresh,
+            on_screen_off=self._handle_screen_off,
         )
         self._header.grid(row=0, column=0, columnspan=2, padx=10, pady=(10, 6), sticky="ew")
 
@@ -67,6 +70,9 @@ class DashboardApp(ctk.CTk):
         self._refresh_loop()
         if auto_close_ms is not None and auto_close_ms > 0:
             self.after(auto_close_ms, self._on_close)
+
+    def _handle_screen_off(self) -> None:
+        threading.Thread(target=turn_off_screen, name="screen-off", daemon=True).start()
 
     def _toggle_fullscreen(self, _event: object | None = None) -> None:
         self._fullscreen = not self._fullscreen
