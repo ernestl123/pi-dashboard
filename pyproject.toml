@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pi-dashboard"
+version = "0.1.0"
+description = "Smart home touchscreen dashboard for Raspberry Pi 3B+ with DHT11 climate sensor and read-only Google Calendar"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "adafruit-circuitpython-dht>=4.0.0",
+    "customtkinter>=5.2.2",
+    "google-api-python-client>=2.150.0",
+    "google-auth-oauthlib>=1.2.1",
+    "python-dotenv>=1.0.1",
+]
+
+[project.scripts]
+pi-dashboard = "pi_dashboard.main:main"
+pi-dashboard-test-ui = "pi_dashboard.test_ui:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pi_dashboard"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

@@ -1,0 +1,21 @@
+[display]
+width = 800
+height = 480
+fullscreen = true
+appearance_mode = "dark"
+color_theme = "blue"
+clock_24h = false
+
+[sensor]
+gpio_pin = 4
+temperature_unit = "C"          # "C" or "F"
+poll_interval_seconds = 5
+read_retries = 3
+retry_delay_seconds = 2.0
+stale_after_seconds = 60
+
+[calendar]
+calendar_id = "primary"
+poll_interval_seconds = 300
+lookahead_days = 7
+max_events = 12

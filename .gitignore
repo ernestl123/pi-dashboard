@@ -1,0 +1,15 @@
+# Python / uv
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.pytest_cache/
+dist/
+build/
+*.egg-info/
+
+# Secrets & local OAuth tokens
+.env
+credentials.json
+token.json
+secrets/

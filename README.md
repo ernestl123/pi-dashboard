@@ -1,0 +1,76 @@
+# Pi Home Dashboard
+
+Lightweight smart home touchscreen dashboard for **Raspberry Pi 3B+** (`800x480` Official 7" Display) running **Raspberry Pi OS Trixie (64-bit / `aarch64`)** and **Python 3.14** managed with **`uv`**.
+
+## Features
+
+- **Indoor Climate (DHT11 on GPIO4):** Userspace polling with retry/backoff, `°C`/`°F` touch toggle, comfort indicator, and stale-data alerts.
+- **Read-Only Google Calendar:** OAuth 2.0 (`calendar.readonly` scope) with highlighted next-event countdown and scrollable 7-day agenda.
+- **Low RAM Footprint:** Built with `customtkinter` (~50 MB RAM) for smooth performance on the Pi 3B+ (1 GB RAM).
+
+## Raspberry Pi OS Trixie (64-bit) Setup
+
+```bash
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y curl git libgpiod3 libgpiod-dev python3-libgpiod tk tcl unclutter
+sudo usermod -aG gpio "$USER"
+```
+
+Install `uv` and Python 3.14:
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+source ~/.local/bin/env
+uv python install 3.14
+uv sync
+```
+
+## Google Calendar OAuth Setup (Read-Only)
+
+1. In Google Cloud Console, enable the **Google Calendar API**.
+2. Create **OAuth client ID** credentials of type **Desktop app**.
+3. Save the downloaded JSON file as `secrets/credentials.json`.
+4. Copy `.env.example` to `.env`:
+   ```bash
+   cp .env.example .env
+   ```
+5. Run once in a desktop session to complete the read-only consent flow and generate `secrets/token.json`:
+   ```bash
+   uv run pi-dashboard
+   ```
+
+## Off-Pi / Mock Development
+
+Run the mocked test UI (windowed `800x480` CustomTkinter GUI when a display + Tk are available, or Rich terminal dashboard fallback in headless terminals):
+
+```bash
+uv run pi-dashboard-test-ui
+# or via the main entrypoint:
+uv run pi-dashboard --mock --windowed
+```
+
+You can also enable mock providers in `.env`:
+
+```env
+PI_DASHBOARD_MOCK_SENSOR=true
+PI_DASHBOARD_MOCK_CALENDAR=true
+```
+
+## Auto-Start on Boot (`systemd`)
+
+Make `deploy/launch.sh` executable, adjust `User=` / paths in `deploy/pi-dashboard.service` if your username is not `pi`, and enable the service:
+
+```bash
+chmod +x deploy/launch.sh
+sudo cp deploy/pi-dashboard.service /etc/systemd/system/pi-dashboard.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now pi-dashboard.service
+```
+
+## Tests
+
+```bash
+uv run pytest
+# or without uv / third-party dependencies installed:
+python3 -m unittest -v
+```
